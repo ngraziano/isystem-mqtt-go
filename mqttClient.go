@@ -8,9 +8,10 @@ import (
 )
 
 type MQTTClient struct {
-	client    mqtt.Client
-	logger    *slog.Logger
-	baseTopic string
+	client     mqtt.Client
+	logger     *slog.Logger
+	baseTopic  string
+	writeQueue chan mqtt.Message
 }
 
 func NewMQTTClient(server, username, password string, isTls bool, logger *slog.Logger, subjects []string) (*MQTTClient, error) {
@@ -25,7 +26,11 @@ func NewMQTTClient(server, username, password string, isTls bool, logger *slog.L
 	baseTopic := "heating/"
 	opts.SetWill(baseTopic+"reading", "OFF", 1, true)
 
-	c := &MQTTClient{logger: logger.With("module", "mqtt"), baseTopic: baseTopic}
+	c := &MQTTClient{
+		logger:     logger.With("module", "mqtt"),
+		baseTopic:  baseTopic,
+		writeQueue: make(chan mqtt.Message, 10), // Buffered channel
+	}
 
 	subscriptions := make(map[string]byte)
 
@@ -37,13 +42,14 @@ func NewMQTTClient(server, username, password string, isTls bool, logger *slog.L
 
 	opts.OnConnect = func(client mqtt.Client) {
 		c.logger.Info("Connected to MQTT server", "server", server)
-		client.SubscribeMultiple(subscriptions, c.handleIncomingMessage)
+		if len(subscriptions) > 0 {
+			client.SubscribeMultiple(subscriptions, c.handleIncomingMessage)
+		}
 		client.Publish(c.baseTopic+"reading", 1, true, "ON")
 	}
 
 	c.client = mqtt.NewClient(opts)
 
-	logger.Info("Connected to MQTT server", "server", server)
 	return c, nil
 }
 
@@ -58,6 +64,10 @@ func (m *MQTTClient) handleIncomingMessage(client mqtt.Client, msg mqtt.Message)
 	topic := msg.Topic()
 	payload := string(msg.Payload())
 
-	m.logger.Info("Message reçu", "topic", topic, "payload", payload)
+	m.logger.Info("Message reçu pour écriture", "topic", topic, "payload", payload)
+	m.writeQueue <- msg
+}
 
+func (m *MQTTClient) Publish(topic string, payload interface{}, retain bool) {
+	m.client.Publish(m.baseTopic+topic, 1, retain, payload)
 }

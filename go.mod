@@ -2,7 +2,11 @@ module github.com/ngraziano/isystem-mqtt-go
 
 go 1.24.0
 
-require github.com/eclipse/paho.mqtt.golang v1.5.1
+require (
+	github.com/eclipse/paho.mqtt.golang v1.5.1
+	github.com/goburrow/modbus v0.1.0
+	github.com/goburrow/serial v0.1.0
+)
 
 require (
 	github.com/gorilla/websocket v1.5.3 // indirect
