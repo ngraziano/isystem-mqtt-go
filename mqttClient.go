@@ -3,15 +3,21 @@ package main
 import (
 	"crypto/tls"
 	"log/slog"
+	"strings"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
+type OutgoingMessage struct {
+	Topic   string
+	Payload string
+}
+
 type MQTTClient struct {
-	client     mqtt.Client
-	logger     *slog.Logger
-	baseTopic  string
-	writeQueue chan mqtt.Message
+	client      mqtt.Client
+	logger      *slog.Logger
+	baseTopic   string
+	writeQueue  chan OutgoingMessage
 }
 
 func NewMQTTClient(server, username, password string, isTls bool, logger *slog.Logger, subjects []string) (*MQTTClient, error) {
@@ -29,7 +35,7 @@ func NewMQTTClient(server, username, password string, isTls bool, logger *slog.L
 	c := &MQTTClient{
 		logger:     logger.With("module", "mqtt"),
 		baseTopic:  baseTopic,
-		writeQueue: make(chan mqtt.Message, 10), // Buffered channel
+		writeQueue: make(chan OutgoingMessage, 10), // Buffered channel
 	}
 
 	subscriptions := make(map[string]byte)
@@ -65,7 +71,9 @@ func (m *MQTTClient) handleIncomingMessage(client mqtt.Client, msg mqtt.Message)
 	payload := string(msg.Payload())
 
 	m.logger.Info("Message reçu pour écriture", "topic", topic, "payload", payload)
-	m.writeQueue <- msg
+	// Remove baseTopic from the topic before sending to the queue
+	relativeTopic := strings.TrimPrefix(topic, m.baseTopic)
+	m.writeQueue <- OutgoingMessage{Topic: relativeTopic, Payload: payload}
 }
 
 func (m *MQTTClient) Publish(topic string, payload interface{}, retain bool) {

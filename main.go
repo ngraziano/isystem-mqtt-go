@@ -4,10 +4,7 @@ import (
 	"flag"
 	"log/slog"
 	"os"
-	"strings"
 	"time"
-
-	mqtt "github.com/eclipse/paho.mqtt.golang"
 )
 
 func main() {
@@ -84,7 +81,7 @@ func main() {
 			select {
 			case msg := <-mqttClient.writeQueue:
 				modbusClient.WaitTimeSlot()
-				writeMessage(modbusClient, WriteTable, msg, logger, mqttClient.baseTopic)
+				writeMessage(modbusClient, WriteTable, msg, logger)
 			default:
 				break writeLoop
 			}
@@ -151,13 +148,11 @@ func readZone(modbusClient *ISystemModbusClient, mqttClient *MQTTClient, readTab
 	}
 }
 
-func writeMessage(modbusClient *ISystemModbusClient, writeTable map[string]*WriteTagDefinition, msg mqtt.Message, logger *slog.Logger, baseTopic string) {
-	topic := strings.TrimPrefix(msg.Topic(), baseTopic)
-	payload := string(msg.Payload())
-	logger.Debug("Traitement du message d'écriture", "topic", topic, "payload", payload)
+func writeMessage(modbusClient *ISystemModbusClient, writeTable map[string]*WriteTagDefinition, msg OutgoingMessage, logger *slog.Logger) {
+	logger.Debug("Traitement du message d'écriture", "topic", msg.Topic, "payload", msg.Payload)
 
-	if def, ok := writeTable[topic]; ok {
-		values := def.Convert(payload)
+	if def, ok := writeTable[msg.Topic]; ok {
+		values := def.Convert(msg.Payload)
 		if values != nil {
 			err := modbusClient.WriteRegisters(def.Address, values)
 			if err != nil {
