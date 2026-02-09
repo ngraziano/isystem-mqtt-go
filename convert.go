@@ -41,7 +41,7 @@ func daySchedule(rawTable []uint16) []ScheduleEntry {
 	intervalForBit := 30 * time.Minute
 
 	for _, word := range rawTable {
-		for i := 0; i < 16; i++ {
+		for range 16 {
 			mode := int(word & 0x8000)
 			word <<= 1
 
@@ -64,7 +64,7 @@ func daySchedule(rawTable []uint16) []ScheduleEntry {
 }
 
 // languageEnglish converts a language code to its English name.
-func languageEnglish(rawTable []uint16) interface{} {
+func language(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 0:
 		return "French"
@@ -121,7 +121,7 @@ var derogNameToValue = map[string]uint16{
 }
 
 // zoneATypeEnglish converts zone A type code to string.
-func zoneATypeEnglish(rawTable []uint16) interface{} {
+func zoneATypeEnglish(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 0:
 		return "Disable"
@@ -141,7 +141,7 @@ func zoneATypeEnglish(rawTable []uint16) interface{} {
 }
 
 // zoneBCTypeEnglish converts zone B/C type code to string.
-func zoneBCTypeEnglish(rawTable []uint16) interface{} {
+func zoneBCTypeEnglish(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 1:
 		return "Direct"
@@ -173,9 +173,9 @@ const (
 )
 
 // outputState converts output state to JSON.
-func outputState(rawTable []uint16) interface{} {
+func outputState(rawTable []uint16) string {
 	if len(rawTable) < 2 {
-		return "{}"
+		return ""
 	}
 	result := make(map[string]interface{})
 	val1 := rawTable[0]
@@ -198,25 +198,25 @@ func outputState(rawTable []uint16) interface{} {
 
 	jsonResult, err := json.Marshal(result)
 	if err != nil {
-		return "{}"
+		return ""
 	}
 	return string(jsonResult)
 }
 
-// boilerModeEnglish converts boiler mode code to English string.
-func boilerModeEnglish(rawTable []uint16) interface{} {
+// boilerMode converts boiler mode code to English string.
+func boilerMode(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 4:
-		return "Summer"
+		return "Ete"
 	case 5:
-		return "Winter"
+		return "Hiver"
 	default:
-		return "Unknown"
+		return "Inconnu"
 	}
 }
 
 // hpStateEnglish converts HP state code to English string.
-func hpStateEnglish(rawTable []uint16) interface{} {
+func hpStateEnglish(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 0:
 		return "Stop"
@@ -234,37 +234,35 @@ func hpStateEnglish(rawTable []uint16) interface{} {
 }
 
 // hpStateBitEnglish converts HP state bit flags to English string.
-func hpStateBitEnglish(rawTable []uint16) interface{} {
+func hpStateBitEnglish(rawTable []uint16) string {
 	value := rawTable[0]
 	var s strings.Builder
-	if value&(1<<1) != 0 {
+	if value&(1<<0) != 0 {
 		s.WriteString("[Defrosting] ")
 	}
-	// The Python code has multiple (1 << 1) which is likely a copy-paste error.
-	// Assuming it meant different bits. For now, replicating as is.
 	if value&(1<<1) != 0 {
 		s.WriteString("[Boiler Pump Backup] ")
 	}
-	if value&(1<<1) != 0 {
+	if value&(1<<2) != 0 {
 		s.WriteString("[Boiler Backup] ")
 	}
-	if value&(1<<1) != 0 {
+	if value&(1<<3) != 0 {
 		s.WriteString("[HP Pump] ")
 	}
-	if value&(1<<1) != 0 {
+	if value&(1<<4) != 0 {
 		s.WriteString("[Backup 2] ")
 	}
-	if value&(1<<1) != 0 {
+	if value&(1<<5) != 0 {
 		s.WriteString("[Backup 1] ")
 	}
-	if value&(1<<1) != 0 {
+	if value&(1<<6) != 0 {
 		s.WriteString("[Compressor] ")
 	}
 	return strings.TrimSpace(s.String())
 }
 
 // systemInputStateEnglish converts system input state code to English string.
-func systemInputStateEnglish(rawTable []uint16) interface{} {
+func systemInputStateEnglish(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 0:
 		return "Disable"
@@ -282,7 +280,7 @@ func systemInputStateEnglish(rawTable []uint16) interface{} {
 }
 
 // zoneAuxTypeEnglish converts zone aux type code to English string.
-func zoneAuxTypeEnglish(rawTable []uint16) interface{} {
+func zoneAuxTypeEnglish(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 0, 1, 2, 4:
 		return "NA"
@@ -310,7 +308,7 @@ func zoneAuxTypeEnglish(rawTable []uint16) interface{} {
 }
 
 // boilerStateBitEnglish converts boiler state bit flags to English string.
-func boilerStateBitEnglish(rawTable []uint16) interface{} {
+func boilerStateBitEnglish(rawTable []uint16) string {
 	value := rawTable[0]
 	var s strings.Builder
 	if value&(1<<1) != 0 {
@@ -323,27 +321,27 @@ func boilerStateBitEnglish(rawTable []uint16) interface{} {
 		s.WriteString("[Secondary pump] ")
 	}
 	if value&(1<<15) != 0 {
-		s.WriteString("[Cascade faliure] ")
+		s.WriteString("[Cascade failure] ")
 	}
 	return strings.TrimSpace(s.String())
 }
 
-// activeModeEnglish converts active mode code to English string.
-func activeModeEnglish(rawTable []uint16) interface{} {
+// activeMode converts active mode code to English string.
+func activeMode(rawTable []uint16) string {
 	switch rawTable[0] {
 	case 0:
-		return "Vacation"
+		return "Antigel"
 	case 2:
-		return "Night"
+		return "Nuit"
 	case 4:
-		return "Day"
+		return "Jour"
 	default:
-		return "Unknown"
+		return "Inconnu"
 	}
 }
 
 // errorCode converts an error code to a human-readable string.
-func errorCode(rawTable []uint16) interface{} {
+func errorCode(rawTable []uint16) string {
 	value := rawTable[0]
 	switch value {
 	case 0x0000:
@@ -628,7 +626,7 @@ func errorCode(rawTable []uint16) interface{} {
 }
 
 // texte14 converts 7 words into a 14-character string.
-func texte14(rawTable []uint16) interface{} {
+func texte14(rawTable []uint16) string {
 	if len(rawTable) < 7 {
 		return ""
 	}
@@ -641,16 +639,16 @@ func texte14(rawTable []uint16) interface{} {
 }
 
 // dayMonth converts raw values to "DD/MM" format.
-func dayMonth(rawTable []uint16) interface{} {
+func dayMonth(rawTable []uint16) string {
 	if len(rawTable) < 2 {
-		return "00/00"
+		return ""
 	}
 	return fmt.Sprintf("%02d/%02d", rawTable[0], rawTable[1])
 }
 
 // fan converts a raw value to fan speed.
-func fan(rawTable []uint16) interface{} {
-	return int(rawTable[0] & 0x007F)
+func fan(rawTable []uint16) string {
+	return strconv.FormatInt(int64(rawTable[0]&0x007F), 10)
 }
 
 // writeDerogBitSimple converts a simple mode name to its bit value.
@@ -662,9 +660,9 @@ func writeDerogBitSimple(value string) []uint16 {
 }
 
 // jsonWeekSchedule converts a 21-word schedule into a JSON string.
-func jsonWeekSchedule(rawTable []uint16) interface{} {
+func jsonWeekSchedule(rawTable []uint16) string {
 	if len(rawTable) < 21 {
-		return "{}"
+		return ""
 	}
 	weekSchedule := make(map[int][]ScheduleEntry)
 	for day := 0; day < 7; day++ {
@@ -673,21 +671,21 @@ func jsonWeekSchedule(rawTable []uint16) interface{} {
 
 	jsonResult, err := json.Marshal(weekSchedule)
 	if err != nil {
-		return "{}"
+		return ""
 	}
 	return string(jsonResult)
 }
 
 // dayMonthYear converts raw values to "DD/MM/YY" format.
-func dayMonthYear(rawTable []uint16) interface{} {
+func dayMonthYear(rawTable []uint16) string {
 	if len(rawTable) < 3 {
-		return "00/00/00"
+		return ""
 	}
 	return fmt.Sprintf("%02d/%02d/%02d", rawTable[0], rawTable[1], rawTable[2])
 }
 
 // baseEcs converts base_ecs state to a JSON string.
-func baseEcs(rawTable []uint16) interface{} {
+func baseEcs(rawTable []uint16) string {
 	val := rawTable[0]
 	result := map[string]bool{
 		"AUX_pump":           val&baseecsAuxPump != 0,
@@ -707,30 +705,33 @@ func baseEcs(rawTable []uint16) interface{} {
 }
 
 // unit converts a raw word value to a signed integer.
-func unit(rawTable []uint16) interface{} {
+func unit(rawTable []uint16) string {
 	rawValue := rawTable[0]
 	sign := 1
 	if rawValue&0x8000 != 0 {
 		sign = -1
 	}
-	return sign * int(rawValue&0x7FFF)
+	intValue := int(rawValue&0x7FFF) * sign
+	return strconv.FormatInt(int64(intValue), 10)
 }
 
 // tenth converts a raw word value to a float, dividing by ten.
-func tenth(rawTable []uint16) interface{} {
+func tenth(rawTable []uint16) string {
 	rawValue := rawTable[0]
 	if rawValue == 0xFFFF {
-		return nil
+		return ""
 	}
 	sign := 1.0
 	if rawValue&0x8000 != 0 {
 		sign = -1.0
 	}
-	return sign * float64(rawValue&0x7FFF) / 10.0
+
+	floatValue := float64(rawValue&0x7FFF) * sign / 10.0
+	return strconv.FormatFloat(floatValue, 'f', 1, 64)
 }
 
 // offOn converts a 0/1 value to "off" or "on".
-func offOn(rawTable []uint16) interface{} {
+func offOn(rawTable []uint16) string {
 	if rawTable[0] == 0 {
 		return "off"
 	}
@@ -760,7 +761,7 @@ func writeTenth(value string) []uint16 {
 }
 
 // hoursMinutes converts raw values to "HH:MM" format.
-func hoursMinutes(rawTable []uint16) interface{} {
+func hoursMinutes(rawTable []uint16) string {
 	if len(rawTable) < 2 {
 		return "00:00"
 	}
@@ -768,25 +769,25 @@ func hoursMinutes(rawTable []uint16) interface{} {
 }
 
 // unitAndTen combines two words into a single value.
-func unitAndTen(rawTable []uint16) interface{} {
+func unitAndTen(rawTable []uint16) string {
 	if len(rawTable) < 2 {
-		return 0
+		return ""
 	}
-	return int(rawTable[0]) + 10*int(rawTable[1])
+	return strconv.FormatInt(int64(rawTable[0])+10*int64(rawTable[1]), 10)
 }
 
-// anticipation converts a value, returning nil if it's 101.
-func anticipation(rawTable []uint16) interface{} {
+// anticipation converts a value, returning "" if it's 101.
+func anticipation(rawTable []uint16) string {
 	if rawTable[0] == 101 {
-		return nil
+		return ""
 	}
 	return tenth(rawTable)
 }
 
-// footprint converts a value, returning nil if it's 150.
-func footprint(rawTable []uint16) interface{} {
+// footprint converts a value, returning "" if it's 150.
+func footprint(rawTable []uint16) string {
 	if rawTable[0] == 150 {
-		return nil
+		return ""
 	}
 	return tenth(rawTable)
 }
@@ -802,67 +803,67 @@ const (
 	bitAllZone         = 128
 )
 
-// derogBitEnglish converts derogation bit flags to a human-readable string.
-func derogBitEnglish(rawTable []uint16) interface{} {
+// derogBit converts derogation bit flags to a human-readable string.
+func derogBit(rawTable []uint16) string {
 	value := rawTable[0]
 	var s strings.Builder
 	if value&bitAntifreeze != 0 {
-		s.WriteString("Antifreeze/vacation ")
+		s.WriteString("Antigel ")
 	}
 	if value&bitNight != 0 {
-		s.WriteString("Night ")
+		s.WriteString("Nuit ")
 	}
 	if value&bitDay != 0 {
-		s.WriteString("Day ")
+		s.WriteString("Jour ")
 	}
 	if value&bitAuto != 0 {
-		s.WriteString("Automatic ")
+		s.WriteString("Automatique ")
 	}
 	if value&bitDHW != 0 {
-		s.WriteString("Water ")
+		s.WriteString("Eau ")
 	}
 	if value&bitEndOfProgram != 0 {
-		s.WriteString("until the end of program ")
+		s.WriteString("jusqu'a la fin du programme ")
 	}
 	if value&bitDHWEndOfProgram != 0 {
-		s.WriteString("until the end of program (warm water) ")
+		s.WriteString("jusqu'a la fin du programme (eau) ")
 	}
 	if value&bitAllZone != 0 {
-		s.WriteString("all zones")
+		s.WriteString("toutes les zones")
 	}
 	return strings.TrimSpace(s.String())
 }
 
 // derogBitSimpleEnglish converts derogation bit flags to a simple mode string.
-func derogBitSimpleEnglish(rawTable []uint16) interface{} {
+func derogBitSimpleEnglish(rawTable []uint16) string {
 	value := rawTable[0]
 	if value&bitAntifreeze != 0 {
-		return "Vacation"
+		return "Vacances"
 	}
 	if value&bitNight != 0 {
-		return "Night"
+		return "Nuit"
 	}
 	if value&bitDay != 0 {
-		return "Day"
+		return "Jour"
 	}
 	if value&bitAuto != 0 {
-		return "Automatic"
+		return "Automatique"
 	}
 	return ""
 }
 
 // power calculates power from three words (MWh, kWh, Wh).
-func power(rawTable []uint16) interface{} {
+func power(rawTable []uint16) string {
 	if len(rawTable) < 3 || rawTable[0] == 0xFFFF || rawTable[1] == 0xFFFF || rawTable[2] == 0xFFFF {
-		return nil
+		return ""
 	}
-	return (int(rawTable[0])*1000+int(rawTable[1]))*1000 + int(rawTable[2])
+	return strconv.FormatInt((int64(rawTable[0])*1000+int64(rawTable[1]))*1000+int64(rawTable[2]), 10)
 }
 
-// decreaseEnglish converts a flag to "stop" or "decreasing".
-func decreaseEnglish(rawTable []uint16) interface{} {
+// decrease converts a flag to "stop" or "abaissement".
+func decrease(rawTable []uint16) string {
 	if rawTable[0] == 0 {
 		return "stop"
 	}
-	return "decreasing"
+	return "abaissement"
 }

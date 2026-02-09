@@ -59,7 +59,7 @@ func main() {
 
 	for {
 		// Publish watchdog
-		mqttClient.Publish("reading", "ON", true)
+		mqttClient.Publish("reading", "ON")
 
 		startTime := time.Now()
 		for _, zone := range ZoneTable {
@@ -84,7 +84,7 @@ func main() {
 	}
 }
 
-func readZone(modbusClient *ISystemModbusClient, mqttClient *MQTTClient, readTable map[uint16]interface{}, zone Zone, logger *slog.Logger) {
+func readZone(modbusClient *ISystemModbusClient, mqttClient *MQTTClient, readTable map[uint16]any, zone Zone, logger *slog.Logger) {
 	logger.Debug("Lecture de la zone", "address", zone.Address, "quantity", zone.Quantity)
 	rawData, err := modbusClient.ReadRegisters(zone.Address, zone.Quantity)
 	if err != nil {
@@ -105,9 +105,9 @@ func readZone(modbusClient *ISystemModbusClient, mqttClient *MQTTClient, readTab
 					continue
 				}
 				value := d.Convert(rawData[i : i+neededValues])
-				if value != nil && value != d.lastValue {
+				if value != "" && value != d.lastValue {
 					logger.Debug("Publication", "topic", d.TagName, "value", value)
-					mqttClient.Publish(d.TagName, value, true)
+					mqttClient.Publish(d.TagName, value)
 					d.lastValue = value
 				}
 			case *MultipleTagDefinition:
@@ -118,13 +118,13 @@ func readZone(modbusClient *ISystemModbusClient, mqttClient *MQTTClient, readTab
 					continue
 				}
 				if d.lastValues == nil {
-					d.lastValues = make([]interface{}, len(d.Definitions))
+					d.lastValues = make([]any, len(d.Definitions))
 				}
 				for idx, subDef := range d.Definitions {
 					value := subDef.Convert(rawData[i : i+neededValues])
-					if value != nil && value != d.lastValues[idx] {
+					if value != "" && value != d.lastValues[idx] {
 						logger.Debug("Publication", "topic", subDef.TagName, "value", value)
-						mqttClient.Publish(subDef.TagName, value, true)
+						mqttClient.Publish(subDef.TagName, value)
 						d.lastValues[idx] = value
 					}
 				}

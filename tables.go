@@ -3,19 +3,21 @@ package main
 // TagDefinition defines a tag with mqtt topic and conversion function.
 type TagDefinition struct {
 	TagName      string
-	Convert      func(rawTable []uint16) interface{}
+	Convert      func(rawTable []uint16) string
 	NeededValues int
-	lastValue    interface{}
+	lastValue    any
+}
+
+type MultipleConverter []struct {
+	TagName string
+	Convert func(rawTable []uint16) string
 }
 
 // MultipleTagDefinition defines a tag with multiple mqtt topics and conversions.
 type MultipleTagDefinition struct {
-	Definitions []struct {
-		TagName string
-		Convert func(rawTable []uint16) interface{}
-	}
+	Definitions  MultipleConverter
 	NeededValues int
-	lastValues   []interface{}
+	lastValues   []any
 }
 
 // WriteTagDefinition defines a tag to write with address and conversion function.
@@ -31,12 +33,13 @@ type Zone struct {
 }
 
 var (
-	ReadTable  map[uint16]interface{}
+	ReadTable  map[uint16]any
 	WriteTable map[string]*WriteTagDefinition
 	ZoneTable  []Zone
 )
 
 func init() {
+	// Tables de lecture défini à la main
 	ZoneTable = []Zone{
 		{Address: 231, Quantity: 20},
 		{Address: 507, Quantity: 4},
@@ -47,25 +50,22 @@ func init() {
 		{Address: 788, Quantity: 9},
 	}
 
-	ReadTable = map[uint16]interface{}{
+	ReadTable = map[uint16]any{
 		3:  &TagDefinition{TagName: "boiler/version", Convert: unit, NeededValues: 1},
 		4:  &TagDefinition{TagName: "boiler/time", Convert: hoursMinutes, NeededValues: 2},
 		6:  &TagDefinition{TagName: "boiler/dayofweek", Convert: unit, NeededValues: 1},
 		7:  &TagDefinition{TagName: "outside/temperature", Convert: tenth, NeededValues: 1},
 		8:  &TagDefinition{TagName: "boiler/summer-setpoint", Convert: tenth, NeededValues: 1},
 		9:  &TagDefinition{TagName: "outside/antifreeze", Convert: tenth, NeededValues: 1},
-		10: &TagDefinition{TagName: "boiler/decrease-mode", Convert: decreaseEnglish, NeededValues: 1},
+		10: &TagDefinition{TagName: "boiler/decrease-mode", Convert: decrease, NeededValues: 1},
 		11: &TagDefinition{TagName: "boiler/pump-postrun", Convert: unit, NeededValues: 1},
 		12: &TagDefinition{TagName: "boiler/auto-adaptative", Convert: offOn, NeededValues: 1},
 		14: &TagDefinition{TagName: "zone-a/day-target-temperature", Convert: tenth, NeededValues: 1},
 		15: &TagDefinition{TagName: "zone-a/night-target-temperature", Convert: tenth, NeededValues: 1},
 		16: &TagDefinition{TagName: "zone-a/antifreeze-target-temperature", Convert: tenth, NeededValues: 1},
 		17: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "zone-a/mode", Convert: derogBitEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "zone-a/mode", Convert: derogBit},
 				{TagName: "zone-a/mode-raw", Convert: unit},
 				{TagName: "zone-a/mode-simple", Convert: derogBitSimpleEnglish},
 			},
@@ -79,11 +79,8 @@ func init() {
 		24: &TagDefinition{TagName: "zone-b/night-target-temperature", Convert: tenth, NeededValues: 1},
 		25: &TagDefinition{TagName: "zone-b/antifreeze-target-temperature", Convert: tenth, NeededValues: 1},
 		26: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "zone-b/mode", Convert: derogBitEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "zone-b/mode", Convert: derogBit},
 				{TagName: "zone-b/mode-raw", Convert: unit},
 				{TagName: "zone-b/mode-simple", Convert: derogBitSimpleEnglish},
 			},
@@ -100,11 +97,8 @@ func init() {
 		36: &TagDefinition{TagName: "zone-c/night-target-temperature", Convert: tenth, NeededValues: 1},
 		37: &TagDefinition{TagName: "zone-c/antifreeze-target-temperature", Convert: tenth, NeededValues: 1},
 		38: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "zone-c/mode", Convert: derogBitEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "zone-c/mode", Convert: derogBit},
 				{TagName: "zone-c/mode-raw", Convert: unit},
 				{TagName: "zone-c/mode-simple", Convert: derogBitSimpleEnglish},
 			},
@@ -154,11 +148,8 @@ func init() {
 		251: &TagDefinition{TagName: "boiler/start-count-unit", Convert: unit, NeededValues: 1},
 		252: &TagDefinition{TagName: "boiler/hours-count-unit", Convert: unit, NeededValues: 1},
 		263: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "boiler/language", Convert: languageEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "boiler/language", Convert: language},
 				{TagName: "boiler/language-raw", Convert: unit},
 			},
 			NeededValues: 1,
@@ -185,20 +176,14 @@ func init() {
 		298: &TagDefinition{TagName: "zone-a/water-min-temperature", Convert: tenth, NeededValues: 1},
 		299: &TagDefinition{TagName: "zone-a/water-max-temperature", Convert: tenth, NeededValues: 1},
 		305: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
+			Definitions: MultipleConverter{
 				{TagName: "boiler/maximum-fan-speed", Convert: fan},
 				{TagName: "boiler/maximum-fan-raw", Convert: unit},
 			},
 			NeededValues: 1,
 		},
 		307: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
+			Definitions: MultipleConverter{
 				{TagName: "boiler/fan-speed", Convert: fan},
 				{TagName: "boiler/fan-raw", Convert: unit},
 			},
@@ -236,10 +221,7 @@ func init() {
 		453: &TagDefinition{TagName: "boiler/return-temperature", Convert: tenth, NeededValues: 1},
 		454: &TagDefinition{TagName: "boiler/smoke-temperature", Convert: tenth, NeededValues: 1},
 		455: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
+			Definitions: MultipleConverter{
 				{TagName: "boiler/fan-speed", Convert: fan},
 				{TagName: "boiler/fan-raw", Convert: unit},
 			},
@@ -267,10 +249,7 @@ func init() {
 		607: &TagDefinition{TagName: "boiler/return-temperature", Convert: tenth, NeededValues: 1},
 		608: &TagDefinition{TagName: "boiler/ionization-current", Convert: tenth, NeededValues: 1},
 		609: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
+			Definitions: MultipleConverter{
 				{TagName: "boiler/fan-speed", Convert: fan},
 				{TagName: "boiler/fan-raw", Convert: unit},
 			},
@@ -290,21 +269,18 @@ func init() {
 		625: &TagDefinition{TagName: "boiler/exchange-temperature", Convert: tenth, NeededValues: 1},
 		629: &TagDefinition{TagName: "boiler/average-flow-sensor-temperature", Convert: tenth, NeededValues: 1},
 		634: &TagDefinition{TagName: "boiler/ten-volts-voltage-input", Convert: tenth, NeededValues: 1},
-		637: &TagDefinition{TagName: "zone-a/active-mode", Convert: activeModeEnglish, NeededValues: 1},
-		638: &TagDefinition{TagName: "zone-b/active-mode", Convert: activeModeEnglish, NeededValues: 1},
-		639: &TagDefinition{TagName: "zone-c/active-mode", Convert: activeModeEnglish, NeededValues: 1},
-		640: &TagDefinition{TagName: "dhw/active-mode", Convert: activeModeEnglish, NeededValues: 1},
-		641: &TagDefinition{TagName: "zone-aux/active-mode", Convert: activeModeEnglish, NeededValues: 1},
-		644: &TagDefinition{TagName: "boiler/active-mode", Convert: boilerModeEnglish, NeededValues: 1},
+		637: &TagDefinition{TagName: "zone-a/active-mode", Convert: activeMode, NeededValues: 1},
+		638: &TagDefinition{TagName: "zone-b/active-mode", Convert: activeMode, NeededValues: 1},
+		639: &TagDefinition{TagName: "zone-c/active-mode", Convert: activeMode, NeededValues: 1},
+		640: &TagDefinition{TagName: "dhw/active-mode", Convert: activeMode, NeededValues: 1},
+		641: &TagDefinition{TagName: "zone-aux/active-mode", Convert: activeMode, NeededValues: 1},
+		644: &TagDefinition{TagName: "boiler/active-mode", Convert: boilerMode, NeededValues: 1},
 		650: &TagDefinition{TagName: "zone-a/day-target-temperature", Convert: tenth, NeededValues: 1},
 		651: &TagDefinition{TagName: "zone-a/night-target-temperature", Convert: tenth, NeededValues: 1},
 		652: &TagDefinition{TagName: "zone-a/antifreeze-target-temperature", Convert: tenth, NeededValues: 1},
 		653: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "zone-a/mode", Convert: derogBitEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "zone-a/mode", Convert: derogBit},
 				{TagName: "zone-a/mode-raw", Convert: unit},
 				{TagName: "zone-a/mode-simple", Convert: derogBitSimpleEnglish},
 			},
@@ -316,11 +292,8 @@ func init() {
 		657: &TagDefinition{TagName: "zone-b/night-target-temperature", Convert: tenth, NeededValues: 1},
 		658: &TagDefinition{TagName: "zone-b/antifreeze-target-temperature", Convert: tenth, NeededValues: 1},
 		659: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "zone-b/mode", Convert: derogBitEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "zone-b/mode", Convert: derogBit},
 				{TagName: "zone-b/mode-raw", Convert: unit},
 				{TagName: "zone-b/mode-simple", Convert: derogBitSimpleEnglish},
 			},
@@ -334,11 +307,8 @@ func init() {
 		665: &TagDefinition{TagName: "zone-c/night-target-temperature", Convert: tenth, NeededValues: 1},
 		666: &TagDefinition{TagName: "zone-c/antifreeze-target-temperature", Convert: tenth, NeededValues: 1},
 		667: &MultipleTagDefinition{
-			Definitions: []struct {
-				TagName string
-				Convert func(rawTable []uint16) interface{}
-			}{
-				{TagName: "zone-c/mode", Convert: derogBitEnglish},
+			Definitions: MultipleConverter{
+				{TagName: "zone-c/mode", Convert: derogBit},
 				{TagName: "zone-c/mode-raw", Convert: unit},
 				{TagName: "zone-c/mode-simple", Convert: derogBitSimpleEnglish},
 			},

@@ -39,6 +39,7 @@ func NewISystemModbusClient(port string, deviceID int, logger *slog.Logger) *ISy
 func (c *ISystemModbusClient) ReadRegisters(address, quantity uint16) ([]uint16, error) {
 	results, err := c.client.ReadHoldingRegisters(address, quantity)
 	if err != nil {
+		c.handler.Close()
 		return nil, err
 	}
 	// The library returns a byte array, we need to convert it to a slice of uint16
@@ -57,5 +58,8 @@ func (c *ISystemModbusClient) WriteRegisters(address uint16, values []uint16) er
 		data = append(data, byte(v>>8), byte(v))
 	}
 	_, err := c.client.WriteMultipleRegisters(address, uint16(len(values)), data)
+	if err != nil {
+		c.handler.Close()
+	}
 	return err
 }

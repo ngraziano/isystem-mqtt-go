@@ -14,10 +14,10 @@ type OutgoingMessage struct {
 }
 
 type MQTTClient struct {
-	client      mqtt.Client
-	logger      *slog.Logger
-	baseTopic   string
-	writeQueue  chan OutgoingMessage
+	client     mqtt.Client
+	logger     *slog.Logger
+	baseTopic  string
+	writeQueue chan OutgoingMessage
 }
 
 func NewMQTTClient(server, username, password string, isTls bool, logger *slog.Logger, subjects []string) (*MQTTClient, error) {
@@ -76,6 +76,6 @@ func (m *MQTTClient) handleIncomingMessage(client mqtt.Client, msg mqtt.Message)
 	m.writeQueue <- OutgoingMessage{Topic: relativeTopic, Payload: payload}
 }
 
-func (m *MQTTClient) Publish(topic string, payload interface{}, retain bool) {
-	m.client.Publish(m.baseTopic+topic, 1, retain, payload)
+func (m *MQTTClient) Publish(topic string, payload string) {
+	m.client.Publish(m.baseTopic+topic, 1, true, payload)
 }
