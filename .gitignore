@@ -31,3 +31,4 @@ go.work.sum
 # .idea/
 # .vscode/
 isystem-mqtt-go
+isystem-mqtt-pi
