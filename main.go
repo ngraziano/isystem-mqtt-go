@@ -17,7 +17,6 @@ func main() {
 
 	deviceID := flag.Int("deviceid", 10, "Device ID to use in MQTT topic")
 	serialPort := flag.String("port", "/dev/ttyUSB0", "Port série Modbus")
-	biMaster := flag.Bool("bimaster", false, "Enable bi-master mode")
 
 	debug := flag.Bool("debug", false, "Active le logging de debug")
 
@@ -52,7 +51,7 @@ func main() {
 	}
 
 	// --- Modbus Client ---
-	modbusClient := NewISystemModbusClient(*serialPort, *deviceID, *biMaster, logger)
+	modbusClient := NewISystemModbusClient(*serialPort, *deviceID, logger)
 
 	// --- Main Loop ---
 	ticker := time.NewTicker(*interval)
@@ -62,25 +61,18 @@ func main() {
 		// Publish watchdog
 		mqttClient.Publish("reading", "ON", true)
 
-		// Wait for our turn if in bi-master mode
-		modbusClient.WaitTimeSlot()
-
 		startTime := time.Now()
 		for _, zone := range ZoneTable {
 			readZone(modbusClient, mqttClient, ReadTable, zone, logger)
 		}
 		duration := time.Since(startTime)
 		logger.Debug("Les lectures Modbus ont pris", "duration", duration)
-		if duration > maxReadDuration && *biMaster {
-			logger.Warn("Les lectures Modbus prennent trop de temps, des lectures pourraient être ignorées.")
-		}
 
 		// Process write queue
 	writeLoop:
 		for {
 			select {
 			case msg := <-mqttClient.writeQueue:
-				modbusClient.WaitTimeSlot()
 				writeMessage(modbusClient, WriteTable, msg, logger)
 			default:
 				break writeLoop
